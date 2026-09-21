@@ -2,6 +2,17 @@
 
 ---
 
+## [Unreleased]
+
+### Removed
+- **All network access and telemetry emission.** The CLI no longer uploads reports (`upload.ts`, the default "share" step, machine-ID hashing, the X share link) and `scan` no longer fetches remote URLs — pass a local file instead. `--no-share` / `--local` are now no-ops (still accepted, silently ignored). The landing page no longer calls the GitHub API for the star count. Root `upload-result.ts` script deleted.
+- The server-side `/api/reports` endpoints and `/r/[id]` report page are untouched but nothing in the CLI calls them anymore.
+
+### Added
+- `packages/cli/src/engine/__tests__/no-network.test.ts` — static guard against network APIs / machine identifiers in CLI source, plus end-to-end runs of the CLI with `fetch`, `http(s)`, TCP and DNS poisoned to record any attempt.
+
+---
+
 ## [2.4.0] - 2026-04-20 🤝
 
 *Multi-agent orchestration lint — the 5-sibling operational patterns (L28–L36) encoded as static rules.*

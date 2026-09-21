@@ -59,16 +59,6 @@ npx agentlinter --share
 💡 2 issue(s) have suggested fixes. Run `agentlinter fix --auto` to apply.
 ```
 
-## Share Your Score
-
-Use `--share` to upload your report and get a shareable link:
-
-```bash
-$ npx agentlinter --share
-
-🔗 Share your score: https://agentlinter.com/r/abc123
-```
-
 ## Supported Files
 
 AgentLinter recognizes common agent workspace files:
@@ -83,10 +73,8 @@ AgentLinter recognizes common agent workspace files:
 
 ## Privacy
 
-- **No file content is uploaded** — only scores, category breakdowns, and diagnostic messages
-- File names are sent (for the "Files Scanned" section)
-- A hashed machine ID is used for score history (no PII)
-- Use `--no-share` (default) to keep everything local
+- **Nothing is uploaded** — AgentLinter makes no network requests and emits no telemetry
+- All scanning and scoring runs locally
 
 ## Links
 

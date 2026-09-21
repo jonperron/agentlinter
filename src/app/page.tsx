@@ -32,45 +32,8 @@ import {
   Eye,
   Layers,
   GitBranch,
-  Star,
   BookOpen,
 } from "lucide-react";
-
-/* ════════════════════════════════════════
-   GitHub Stars Hook
-   ════════════════════════════════════════ */
-function useGitHubStars(repo: string) {
-  const [stars, setStars] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch(`https://api.github.com/repos/${repo}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.stargazers_count !== undefined) {
-          setStars(data.stargazers_count);
-        }
-      })
-      .catch(() => {});
-  }, [repo]);
-
-  return stars;
-}
-
-/* ════════════════════════════════════════
-   GitHub Stars Badge
-   ════════════════════════════════════════ */
-function GitHubStarsBadge({ stars, className = "" }: { stars: number | null; className?: string }) {
-  if (stars === null) return null;
-  
-  const formatted = stars >= 1000 ? `${(stars / 1000).toFixed(1)}k` : stars.toString();
-  
-  return (
-    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--amber)]/10 text-[var(--amber)] text-[11px] mono ${className}`}>
-      <Star className="w-3 h-3 fill-current" />
-      {formatted}
-    </span>
-  );
-}
 
 /* ════════════════════════════════════════
    Logo
@@ -236,8 +199,7 @@ function AnimatedTerminal() {
     { text: "  ⚠️  WARN  No error recovery strategy defined", type: "warn" },
     { text: "  ⚠️  WARN  2 cross-file references broken", type: "warn" },
     { text: "", type: "blank" },
-    { text: "  💡 3 issues with suggested fixes. See report for details.", type: "success" },
-    { text: "  📊 Report → agentlinter.com/r/a3f8k2", type: "success" },
+    { text: "  💡 3 issues with suggested fixes.", type: "success" },
   ];
 
   useEffect(() => {
@@ -402,7 +364,6 @@ function FadeIn({ children, className = "", delay = 0 }: { children: React.React
    MAIN PAGE
    ════════════════════════════════════════════════════════════════ */
 export default function Home() {
-  const stars = useGitHubStars("seojoonkim/agentlinter");
   
   return (
     <div className="min-h-screen noise">
@@ -426,7 +387,7 @@ export default function Home() {
             <a href="https://github.com/seojoonkim/agentlinter" target="_blank" className="text-[13px] text-[var(--text-secondary)] hover:text-white transition-colors flex items-center gap-1.5">
               <Github className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">GitHub</span>
-              <GitHubStarsBadge stars={stars} />
+             
             </a>
             <a href="#start" className="hidden sm:inline-flex text-[13px] px-4 py-1.5 rounded-lg bg-[var(--accent)] text-black font-semibold hover:brightness-110 transition-all">
               Get Started
@@ -472,7 +433,7 @@ export default function Home() {
                 className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl border border-[var(--border)] text-[var(--text-secondary)] text-[14px] hover:text-white hover:border-[var(--border-hover)] transition-all w-full sm:w-auto">
                 <Github className="w-4 h-4" />
                 View Source
-                <GitHubStarsBadge stars={stars} />
+               
               </a>
             </div>
 
@@ -1123,7 +1084,6 @@ export default function Home() {
               </FadeIn>
             ))}
           </div>
-          <p className="text-[12px] text-[var(--text-dim)] mt-6 mono">All data anonymized · opt-out: --no-telemetry</p>
         </div>
       </section>
 
@@ -1140,9 +1100,8 @@ export default function Home() {
               <span className="text-[var(--teal)]">your machine.</span>
             </h2>
             <p className="text-[15px] text-[var(--text-secondary)] leading-[1.7] mb-12 max-w-[560px]">
-              All scanning and scoring runs 100% locally. Your file contents never leave your machine.
-              Report sharing is optional — when enabled, only scores and diagnostic messages are uploaded (not your actual files).
-              Use <code className="text-[var(--teal)] bg-[var(--teal)]/10 px-1.5 py-0.5 rounded text-[13px]">--local</code> to skip sharing entirely.
+              All scanning and scoring runs 100% locally. AgentLinter makes no network requests and sends no telemetry —
+              your files, scores and diagnostics never leave your machine.
             </p>
           </FadeIn>
 
@@ -1151,20 +1110,20 @@ export default function Home() {
               {
                 icon: Lock,
                 title: "Local-First Execution",
-                desc: "All scanning runs on your machine. File contents never leave. Report sharing (scores + diagnostics only) is optional — use --local to disable entirely.",
+                desc: "All scanning runs on your machine. Nothing is uploaded — no file contents, scores or diagnostics.",
                 badge: "Files stay local",
               },
               {
                 icon: Shield,
                 title: "Secrets Auto-Masked",
-                desc: "When AgentLinter detects a secret (API key, token, password), it appears as [REDACTED] in diagnostics. Even in shareable reports, raw secrets are never included.",
+                desc: "When AgentLinter detects a secret (API key, token, password), it appears as [REDACTED] in diagnostics. Raw secrets are never included in output.",
                 badge: "16 secret patterns",
               },
               {
                 icon: Eye,
-                title: "Reports ≠ Raw Files",
-                desc: "Shareable reports contain only scores, file names, line numbers, and diagnostic messages. Never the original file content. Your SOUL.md stays private.",
-                badge: "Metadata only",
+                title: "No Uploads",
+                desc: "Reports are printed to your terminal only. Your SOUL.md and every other file stays private.",
+                badge: "Zero uploads",
               },
               {
                 icon: FileText,
@@ -1174,9 +1133,9 @@ export default function Home() {
               },
               {
                 icon: Terminal,
-                title: "No Telemetry by Default",
-                desc: "Unlike many dev tools, AgentLinter sends zero analytics out of the box. If you opt in to anonymous usage stats, it's aggregated counts only — never content.",
-                badge: "--no-telemetry flag",
+                title: "No Telemetry",
+                desc: "This fork sends zero analytics and makes no XHR or network calls of any kind.",
+                badge: "Zero network calls",
               },
               {
                 icon: Lock,
@@ -1209,8 +1168,7 @@ export default function Home() {
                   <h3 className="text-[15px] font-semibold text-[var(--teal)] mb-2">TL;DR</h3>
                   <p className="text-[15px] text-[var(--text)] leading-[1.7]">
                     AgentLinter reads your files locally, scores them locally, and outputs results locally.
-                    Nothing touches a server unless <em>you</em> choose to share a report — and even then,
-                    only scores and diagnostic messages are included, never your actual file contents.
+                    Nothing is ever sent to a server — there are no uploads, no XHR calls and no telemetry.
                   </p>
                 </div>
               </div>
@@ -1256,7 +1214,7 @@ export default function Home() {
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-[var(--border)] text-[var(--text-secondary)] text-[14px] hover:text-white hover:border-[var(--border-hover)] transition-all w-full sm:w-auto">
                 <Github className="w-4 h-4" />
                 Star on GitHub
-                <GitHubStarsBadge stars={stars} />
+               
               </a>
               <a href="https://github.com/seojoonkim/agentlinter#readme" target="_blank"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-[var(--border)] text-[var(--text-secondary)] text-[14px] hover:text-white hover:border-[var(--border-hover)] transition-all w-full sm:w-auto">
@@ -1359,7 +1317,7 @@ export default function Home() {
             </div>
             <div className="flex items-center gap-6 text-[13px] text-[var(--text-dim)]">
               <a href="https://github.com/seojoonkim/agentlinter" className="hover:text-[var(--text-secondary)] transition-colors flex items-center gap-1.5">
-                <Github className="w-3.5 h-3.5" /> GitHub <GitHubStarsBadge stars={stars} />
+                <Github className="w-3.5 h-3.5" /> GitHub
               </a>
               <a href="https://twitter.com/simonkim_nft" target="_blank" className="hover:text-[var(--text-secondary)] transition-colors">
                 @simonkim_nft
