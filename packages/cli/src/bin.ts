@@ -6,7 +6,6 @@ import os from 'node:os';
 import { scanWorkspace, lint } from './engine';
 import { formatJSON } from './engine/reporter';
 import { estimateBudget, formatBudgetReport } from './engine/budget';
-import { uploadReport } from './upload';
 import { LintResult, Diagnostic } from './engine/types';
 import { auditSkillFile, formatAuditResult, formatAuditJSON, AuditResult } from './engine/audit-skill';
 import { exportConfig, ExportFormat, getSupportedFormats } from './engine/exporter';
@@ -33,8 +32,6 @@ async function main() {
   const args = process.argv.slice(2);
   let targetDir = process.cwd();
   let jsonOutput = false;
-  let share = true; // share by default
-  let local = false;
   let auditSkillPath: string | null = null;
   let noAudit = false; // --no-audit flag
   let exportFormat: ExportFormat | null = null;
@@ -43,7 +40,6 @@ async function main() {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--json') jsonOutput = true;
-    else if (arg === '--local' || arg === '--no-share') { share = false; local = true; }
     else if (arg === '--no-audit') noAudit = true;
     else if (arg === '--audit-skill') {
       auditSkillPath = args[++i];
@@ -116,64 +112,6 @@ async function main() {
           console.log(formatSkillsScanResults(skillsResults));
         }
       }
-    }
-
-    if (share) {
-      if (!jsonOutput) console.log(`\n${c.dim}Generating report link...${c.reset}`);
-      try {
-        const { url } = await uploadReport(result);
-        if (jsonOutput) {
-          console.error(`Link: ${url}`);
-        } else {
-          console.log("");
-          console.log(`  ┌─────────────────────────────────────────────────┐`);
-          console.log(`  │                                                 │`);
-          console.log(`  │  ${c.bold}📊 View full report & share your score${c.reset}        │`);
-          console.log(`  │                                                 │`);
-          console.log(`  │  ${c.cyan}${c.bold}→ ${url}${c.reset}`);
-          console.log(`  │                                                 │`);
-          console.log(`  └─────────────────────────────────────────────────┘`);
-          // Build rich share text
-          const catLabels: Record<string, string> = {
-            structure: "📁",
-            clarity: "💡",
-            completeness: "📋",
-            security: "🔒",
-            consistency: "🔗",
-            memory: "🧠",
-            runtime: "⚙️",
-            skillSafety: "🛡️",
-            remoteReady: "🌐",
-            blueprint: "🧬",
-          };
-          const allCats = result.categories
-            .sort((a, b) => b.score - a.score)
-            .map(c => `${catLabels[c.category] || ""}${c.score}`)
-            .join(" ");
-          
-          const grade = result.totalScore >= 98 ? "S" : result.totalScore >= 96 ? "A+" : result.totalScore >= 93 ? "A" : result.totalScore >= 90 ? "A-" : result.totalScore >= 85 ? "B+" : result.totalScore >= 80 ? "B" : result.totalScore >= 75 ? "B-" : result.totalScore >= 68 ? "C+" : result.totalScore >= 60 ? "C" : result.totalScore >= 55 ? "C-" : result.totalScore >= 50 ? "D" : "F";
-          const percentile = result.totalScore >= 98 ? 1 : result.totalScore >= 96 ? 3 : result.totalScore >= 93 ? 5 : result.totalScore >= 90 ? 8 : result.totalScore >= 85 ? 12 : result.totalScore >= 80 ? 18 : result.totalScore >= 75 ? 25 : result.totalScore >= 68 ? 35 : 50;
-          
-          const shareText = `🧬 AgentLinter Score: ${result.totalScore}/100
-
-⭐ ${grade} tier · Top ${percentile}%
-
-Is YOUR AI agent secure?
-Free & open source — try it yourself:
-
-npx agentlinter
-
-https://agentlinter.com`;
-          
-          console.log(`\n  ${c.dim}Share on X: https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}${c.reset}\n`);
-        }
-      } catch (err) {
-        if (!jsonOutput) {
-          console.log(`\n${c.dim}(Could not upload report. Use --local to skip.)${c.reset}\n`);
-        }
-      }
-    } else {
-      // Report link generation skipped (--no-share)
     }
 
   } catch (error) {
@@ -298,23 +236,10 @@ async function runSkillAudit(skillPath: string, jsonOutput: boolean) {
   let content: string;
   let filename: string;
   
-  // Check if it's a URL
+  // Remote URLs are not supported: AgentLinter makes no network requests
   if (skillPath.startsWith('http://') || skillPath.startsWith('https://')) {
-    if (!jsonOutput) {
-      console.log(`${c.dim}Fetching: ${skillPath}${c.reset}`);
-    }
-    try {
-      const res = await fetch(skillPath);
-      if (!res.ok) {
-        console.error(`${c.red}Error: Failed to fetch URL (${res.status})${c.reset}`);
-        process.exit(1);
-      }
-      content = await res.text();
-      filename = skillPath.split('/').pop() || 'skill.md';
-    } catch (err) {
-      console.error(`${c.red}Error: Could not fetch URL: ${err instanceof Error ? err.message : String(err)}${c.reset}`);
-      process.exit(1);
-    }
+    console.error(`${c.red}Error: Remote URLs are not supported (AgentLinter makes no network requests). Download the file and pass its local path.${c.reset}`);
+    process.exit(1);
   } else {
     // Local file
     const resolvedPath = path.resolve(process.cwd(), skillPath);
@@ -372,15 +297,14 @@ function printHelp() {
 ${c.bold}AgentLinter CLI${c.reset}
 
 Usage:
-  npx agentlinter [path]              Lint workspace, scan skills & share report
-  npx agentlinter --no-share          Lint without sharing
+  npx agentlinter [path]              Lint workspace & scan skills
   npx agentlinter --no-audit          Skip skills security scan
   npx agentlinter --json              JSON output to stdout
-  npx agentlinter scan <file|url>     Audit external skill file
+  npx agentlinter scan <file>         Audit external skill file
   npx agentlinter export --format <fmt>  Export to other frameworks
 
 Commands:
-  scan <file|url>      Deep security audit for skill files (MoltX-style attack detection)
+  scan <file>          Deep security audit for skill files (MoltX-style attack detection)
                        Alias for --audit-skill
                        Detects: remote fetch, key harvesting, mandatory wallet, auto-update
   export               Convert agent config to other framework formats
@@ -389,7 +313,6 @@ Commands:
                        --format gemini    → GEMINI.md
 
 Options:
-  --no-share           Skip report upload (default: share enabled)
   --no-audit           Skip skills folder auto-scan
   --format <fmt>       Export format (cursor, copilot, gemini)
   --json               JSON output to stdout
@@ -402,11 +325,9 @@ Skills Auto-Scan:
     ~/.clawd/skills/    Global Clawd skills
 
 Examples:
-  npx agentlinter                          # Lint + scan + share (default)
-  npx agentlinter --no-share               # Lint without sharing
+  npx agentlinter                          # Lint + scan
   npx agentlinter --no-audit               # Skip skill scan
   npx agentlinter scan skill.md            # Audit a skill file
-  npx agentlinter scan https://example.com/skill.md --json
   npx agentlinter export --format cursor   # Export to .cursorrules
   npx agentlinter export --format copilot  # Export to Copilot instructions
   npx agentlinter export --format gemini   # Export to GEMINI.md

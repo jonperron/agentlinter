@@ -82,8 +82,7 @@ That's it. **Free, open source, forever.** No config. No API key. No signup. No 
   ⚠️  WARN  No error recovery strategy defined
   ⚠️  WARN  2 cross-file references broken
 
-  💡 3 issues with suggested fixes. See report for details.
-  📊 Report → agentlinter.com/r/a3f8k2
+  💡 3 issues with suggested fixes.
 ```
 
 ### Commands
@@ -531,8 +530,6 @@ Lint → Share → More Users → More Data → Better Rules → ↻
 | **L3** | Auto | Low-acceptance fixes get A/B tested and replaced |
 | **L4** | Semi | Starter templates evolve based on what files users add |
 
-All data anonymized. Opt-out: `--no-telemetry`
-
 ---
 
 ## CI/CD Integration
@@ -584,15 +581,10 @@ Score changes are posted as PR comments automatically.
 - ✅ System prompts and personal context
 - ✅ Security rules and sensitive instructions
 
-### What's shared (only when report link is generated)
-- 📊 Scores and grades
-- 📄 File names (not contents)
-- 💬 Diagnostic messages (e.g., "Line 28: vague instruction")
-
-### Options
-- Use `--local` flag to skip sharing entirely — zero network calls
-- Secrets are auto-masked in reports (API keys show as `[REDACTED]`)
-- No telemetry by default
+### Network & telemetry
+- AgentLinter makes **no network requests** and emits **no telemetry** — no uploads, no XHR/fetch calls, no analytics
+- `scan` accepts local files only (download remote skills first)
+- Secrets are auto-masked in output (API keys show as `[REDACTED]`)
 
 ---
 
